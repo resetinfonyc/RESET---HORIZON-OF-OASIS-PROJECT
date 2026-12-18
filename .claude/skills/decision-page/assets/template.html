@@ -1,0 +1,447 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Example Decisions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+/* Layout: one narrow reading column; a status strip first, then one block per pull request or topic, each question a card with selectable options, and the answer line after the cards. Built from the PAGE data in the script below. */
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --ink: #1c2329;
+  --muted: #5b6670;
+  --line: #dde2e6;
+  --accent: #1f6f78;
+  --accent-soft: #e3f0f1;
+  --ok: #2f7a45;
+  --ok-soft: #e4f2e8;
+  --warn: #9a6200;
+  --warn-soft: #fbf0db;
+  --stop: #b23a2e;
+  --stop-soft: #f8e4e1;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171b; --surface: #1a2126; --ink: #e6eaed; --muted: #9aa6af; --line: #2c363d;
+    --accent: #5fb7bf; --accent-soft: #1d3336;
+    --ok: #6cc486; --ok-soft: #1b2e22; --warn: #e2a64a; --warn-soft: #33281a; --stop: #ef8a7e; --stop-soft: #3a211e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #1a2126; --ink: #e6eaed; --muted: #9aa6af; --line: #2c363d;
+  --accent: #5fb7bf; --accent-soft: #1d3336;
+  --ok: #6cc486; --ok-soft: #1b2e22; --warn: #e2a64a; --warn-soft: #33281a; --stop: #ef8a7e; --stop-soft: #3a211e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 64px; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; line-height: 1.15; }
+h2 { font-size: 1.45rem; line-height: 1.2; }
+p { margin: 0; }
+a { color: var(--accent); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+header { display: grid; gap: 8px; }
+
+.problem { border: 2px solid var(--stop); background: var(--stop-soft); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.problem b { color: var(--stop); }
+.problem ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.9rem; }
+
+.glance { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.glance-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+.glance-row:first-child { border-top: 0; }
+.glance-row .what { min-width: 0; }
+.glance-row .what b { font-weight: 600; }
+.glance-row .what span { display: block; color: var(--muted); font-size: 0.88rem; }
+.pill { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { color: var(--ok); background: var(--ok-soft); }
+.pill.warn { color: var(--warn); background: var(--warn-soft); }
+.pill.stop { color: var(--stop); background: var(--stop-soft); }
+
+.how { font-size: 0.95rem; color: var(--muted); max-width: 65ch; }
+.how b { color: var(--ink); font-weight: 600; }
+.empty { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; color: var(--muted); }
+
+.block { display: grid; gap: 14px; }
+.block-head { display: grid; gap: 6px; }
+.block-head .sub { color: var(--muted); max-width: 65ch; }
+.block-head .sub b { color: var(--ink); font-weight: 600; }
+.block-head .links { font-size: 0.85rem; }
+
+fieldset.q { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 0; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+fieldset.q legend { padding: 0; float: left; width: 100%; font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
+fieldset.q legend + * { clear: both; }
+.qnum { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-right: 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tags span { font-size: 0.78rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.tags span b { color: var(--ink); font-weight: 600; }
+.tags span.urgent { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.ctx { color: var(--muted); font-size: 0.93rem; max-width: 65ch; }
+.ctx b { color: var(--ink); font-weight: 600; }
+.opts { display: grid; gap: 8px; }
+label.opt { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+label.opt:hover { border-color: var(--accent); }
+label.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+label.opt input { margin: 4px 0 0; accent-color: var(--accent); }
+label.opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opt-body { display: grid; gap: 4px; min-width: 0; }
+.opt-head { font-weight: 600; }
+.letter { font-family: var(--font-mono); font-weight: 500; color: var(--accent); margin-right: 4px; }
+.chip { display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
+.pc { display: grid; gap: 2px; font-size: 0.9rem; }
+.pro, .con { padding-left: 16px; position: relative; }
+.pro::before, .con::before { position: absolute; left: 0; font-family: var(--font-mono); font-weight: 500; }
+.pro::before { content: "+"; color: var(--ok); }
+.con::before { content: "\2212"; color: var(--stop); }
+.chip.other { color: var(--muted); border-color: var(--muted); }
+.chip.undo-easy { color: var(--ok); border-color: var(--ok); }
+.chip.undo-hard { color: var(--stop); border-color: var(--stop); }
+.when { font-size: 0.9rem; border-left: 3px solid var(--accent); padding-left: 8px; }
+.when b { font-weight: 600; }
+.catchup { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; max-width: 65ch; }
+.catchup b { font-weight: 600; }
+.where { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.where ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.words { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-top: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+
+.answer { background: var(--surface); border: 2px solid var(--accent); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+.answer pre { margin: 0; font-family: var(--font-mono); font-size: 0.92rem; white-space: pre-wrap; word-break: break-word; background: var(--accent-soft); padding: 12px; border-radius: 6px; user-select: all; }
+.answer-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button.copy { font: inherit; font-weight: 600; color: var(--surface); background: var(--accent); border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; }
+button.copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.copied { color: var(--ok); font-size: 0.88rem; }
+
+.later ul, .decided ul, .guide ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.later li, .decided li, .guide li { max-width: 65ch; }
+.decided .when { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); margin-right: 6px; }
+.guide summary { cursor: pointer; font-weight: 600; }
+.guide ul { margin-top: 10px; color: var(--muted); font-size: 0.93rem; }
+.guide b { color: var(--ink); }
+footer { color: var(--muted); font-size: 0.82rem; max-width: 65ch; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap" id="page"><noscript>This page needs JavaScript to show the questions.</noscript></main>
+
+<script>
+/* ===================== PAGE DATA: edit this, not the markup =====================
+   Rules: ~/.claude/skills/decision-page/SKILL.md
+   Text is plain; **double stars** make bold. Times are Eastern.
+   Inside "..." text: use curly quotes or \" for a quote mark, write paths with /
+   (a lone \ disappears), and never write a closing script tag.
+   At every republish: set `updated`, move answered questions to `decided`, add new ones.
+   Then run: node ~/.claude/skills/decision-page/scripts/check-page.js <this file>
+   ================================================================================ */
+var PAGE = {
+  id: "example",                        // short project slug; set once, never changes
+  eyebrow: "Example project · lead",    // whose page this is; the answer line starts with it
+  updated: "Wed Oct 14, 3:10 PM ET",    // now, at every republish
+  note: "",                             // optional first line above the cards, e.g. "One question, from a correction."
+
+  // Where this project stands, 1 to 3 plain lines, for an owner who has been away for days:
+  // what the project is, what we are building now, what happens next.
+  where: [
+    "Example project is the weekly-numbers app for the restaurant.",
+    "This week we are adding a CSV export so the numbers stop being copied by hand.",
+    "Next: merge the export, then decide on the database plan before it fills up."
+  ],
+
+  // Where things stand, 2 to 5 rows. state: "ok" | "warn" | "stop"
+  status: [
+    { title: "#12 CSV export", note: "Both reviews SAFE. Ready to merge on your word.", state: "ok", label: "Ready" },
+    { title: "Live systems", note: "Nothing changed live since #11 on 10/13.", state: "ok", label: "Steady" }
+  ],
+
+  // One block per pull request or topic. No questions left: blocks: []
+  blocks: [
+    {
+      eyebrow: "Pull request #12",
+      title: "CSV export",
+      sub: "Adds a button that downloads the week's numbers as a spreadsheet file. Head a1b2c3d: CI green, both reviews SAFE on that commit. Touches no other open PR.",
+      links: [{ text: "Open #12 on GitHub", href: "https://github.com/owner/repo/pull/12" }],
+      questions: [
+        {
+          id: "d1",                     // stable, never reused on this page
+          label: "#12 merge",           // short, unique; every answer in the line starts with it
+          title: "Merge #12?",
+          waiting: "Oct 14, 2:50 PM",   // when it first appeared; never reset
+          blocks: "#12 going live",     // what it holds up, or "nothing now"
+          urgent: true,                 // at most two per page
+          catchup: "**Example project.** You asked on 10/9 for a way to get the weekly numbers out without copying them by hand. #12 is that button; it has been built and reviewed, and this is the last step.",   // project, what we're building, how this question came up, related past decisions with their dates
+          context: "Merging deploys the export button. The current live version is recorded first, so it can be rolled back in a minute.",
+          pick: "A",                    // your pick; list it first; preselected and marked
+          options: [                    // 2 to 4, lettered A, B, C, D; never re-lettered once published
+            { key: "A", title: "Approve the merge", say: "approve merge #12 at a1b2c3d",   // `say`: the plain approval words, for anything in the owner's column
+              when: "you want the export this week and nothing big is happening at the restaurant tonight",   // a concrete test, ideally on something only the owner knows
+              undo: "easy",             // "easy" or "hard" to reverse
+              pros: ["The export is live today"], cons: ["One deploy tonight"] },
+            { key: "B", title: "Hold it for now", say: "hold #12", other: true,   // `other`: the option from a different direction; at least one per card, never the pick
+              when: "tonight is a busy service or you'd rather watch the first deploy yourself",
+              undo: "easy",
+              pros: ["Nothing deploys"], cons: ["The weekly numbers stay copy-and-paste until you say go"] }
+          ]
+        },
+        {
+          id: "d2",
+          label: "#12 old weeks",
+          title: "Weeks before the export existed",
+          waiting: "Oct 14, 2:50 PM",
+          blocks: "nothing now",
+          catchup: "**Example project, same export as above.** This came up during review: the export only reads the new storage format.",
+          context: "The button exports any week from now on. Weeks before 10/1 were stored in an older shape, so exporting them needs a small converter. **Nothing breaks if we skip it**; those weeks just can't be exported.",
+          pick: "A",
+          options: [
+            { key: "A", title: "Skip old weeks for now", when: "you rarely look at weeks older than a month", undo: "easy",
+              pros: ["No extra work"], cons: ["Weeks before 10/1 can't be exported"] },
+            { key: "B", title: "Add the converter in a small follow-up PR", when: "you or your accountant will need September's numbers in a spreadsheet", undo: "easy",
+              pros: ["Every week can be exported"], cons: ["One more build and review round (about 300k tokens)"] },
+            { key: "C", title: "Fold the converter into #12 first", other: true, when: "you'd rather have one complete feature than ship it in two pieces", undo: "easy",
+              pros: ["One PR instead of two"], cons: ["Delays #12 by a full round"] }
+          ]
+        }
+      ]
+    },
+    {
+      eyebrow: "Hosting",
+      title: "Database plan",
+      sub: "The database is at 82% of its storage on the current plan.",
+      links: [],
+      questions: [
+        {
+          id: "d3",
+          label: "db plan",
+          title: "Move to the larger plan?",
+          waiting: "Oct 13, 9:05 AM",
+          blocks: "nothing for about 3 weeks",
+          catchup: "**Example project, hosting.** The app keeps its data in a hosted database. Unrelated to the export; it came up in the weekly health check.",
+          context: "At the current growth the storage fills in about three weeks. The larger plan costs more each month; trimming old logs buys about two months.",
+          pick: "A",
+          options: [
+            { key: "A", title: "Trim old logs first; revisit in December", when: "keeping monthly costs flat matters more right now than one fewer decision", undo: "hard",
+              pros: ["No new cost"], cons: ["One more decision later", "Trimmed logs are gone for good"] },
+            { key: "B", title: "Move to the larger plan now", say: "approve the larger database plan", other: true, when: "$20 more a month is noise next to your time", undo: "easy",
+              pros: ["No storage question for a year"], cons: ["Higher monthly bill from today"] }
+          ],
+          table: { head: ["Plan", "Storage", "Per month"], rows: [["Current", "10 GB", "$5"], ["Larger", "50 GB", "$25"]] }   // optional
+        }
+      ]
+    }
+  ],
+
+  // Owed by the owner, not a choice, nothing blocked
+  later: [
+    { title: "Read the onboarding draft.", note: "Waiting since 10/9. Nothing is blocked on it." }
+  ],
+
+  // Newest first; keep about 20 (the decision log holds the rest)
+  decided: [
+    { date: "10/13", text: "#11 merged (you approved)." }
+  ],
+
+  footer: "Full records: board #4 and decision log #5 on GitHub."
+};
+/* ========================= END OF PAGE DATA ========================= */
+
+function list(x) { return Array.isArray(x) ? x : []; }
+
+// Data checks and a privacy scan. Used by the page (a red box) and by scripts/check-page.js.
+function checkPage(P) {
+  var problems = [], hits = [], ids = {}, labels = {}, n = 0, urgent = 0;
+  ["id", "eyebrow", "updated"].forEach(function (f) { if (!P[f]) problems.push("Page: missing " + f + "."); });
+  if (P.id === "example") problems.push("Page: still the template's example data (id \"example\").");
+  list(P.status).forEach(function (s) { if (!/^(ok|warn|stop)$/.test(s.state)) problems.push("Status \"" + s.title + "\": state must be ok, warn or stop."); });
+  if (list(P.blocks).some(function (b) { return list(b.questions).length; }) && (list(P.where).length < 1 || list(P.where).length > 3))
+    problems.push("Page: `where` needs one to three lines on where the project stands.");
+  list(P.blocks).forEach(function (b) {
+    list(b.questions).forEach(function (q) {
+      n++;
+      if (q.urgent) urgent++;
+      var name = "Question " + n + (q.title ? " (" + q.title + ")" : "");
+      ["id", "label", "title", "waiting", "blocks", "catchup", "context", "pick"].forEach(function (f) { if (!q[f]) problems.push(name + ": missing " + f + "."); });
+      if (q.id && ids[q.id]) problems.push(name + ": id " + q.id + " is used twice.");
+      if (q.label && labels[q.label]) problems.push(name + ": label \"" + q.label + "\" is used twice.");
+      ids[q.id] = labels[q.label] = 1;
+      var keys = {}, opts = list(q.options);
+      if (opts.length < 2 || opts.length > 4) problems.push(name + ": needs two to four options.");
+      opts.forEach(function (o) {
+        if (!o.key || keys[o.key]) problems.push(name + ": option key \"" + (o.key || "") + "\" is missing or used twice.");
+        if (!list(o.pros).length || !list(o.cons).length) problems.push(name + ", option " + o.key + ": needs at least one pro and one con.");
+        if (o.say && /[·\n]/.test(o.say)) problems.push(name + ", option " + o.key + ": `say` can't contain · or a line break.");
+        if (!o.when) problems.push(name + ", option " + o.key + ": needs `when` (choose this if ...).");
+        if (!/^(easy|hard)$/.test(o.undo || "")) problems.push(name + ", option " + o.key + ": `undo` must be easy or hard.");
+        if (o.other && o.key === q.pick) problems.push(name + ", option " + o.key + ": the different-direction option can't be your pick.");
+        keys[o.key] = 1;
+      });
+      if (!opts.some(function (o) { return o.other; })) problems.push(name + ": needs one option from a different direction (`other: true`), such as waiting or the opposite approach.");
+      if (q.pick && !keys[q.pick]) problems.push(name + ": pick \"" + q.pick + "\" is not one of its options.");
+    });
+  });
+  if (urgent > 2) problems.push("Page: " + urgent + " questions are marked urgent; keep it to two.");
+
+  var text = JSON.stringify(P, function (k, v) { return k === "href" ? undefined : v; });
+  var hrefs = [];
+  list(P.blocks).forEach(function (b) { list(b.links).forEach(function (l) { hrefs.push(String(l.href || "")); }); });
+  var hrefText = hrefs.map(function (h) { return h.replace(/(\/commits?\/|#diff-)[0-9a-f]{40,64}/g, "$1sha"); }).join(" ");
+  var all = text + " " + hrefText;
+  var noDates = text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ");
+  function scan(what, re, src, keep) {
+    (src.match(re) || []).filter(keep || function () { return true; }).forEach(function (m) { hits.push(what + ": " + m.slice(0, 24) + (m.length > 24 ? "…" : "")); });
+  }
+  scan("Email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, all);
+  scan("Phone or long ID number", /\+?\(?\d{1,4}\)?(?:[ .-]?\(?\d{2,4}\)?){2,4}/g, noDates,
+    function (m) { var d = m.replace(/\D/g, "").length; return d >= 10 && d <= 15; });
+  scan("Key or token", /(\bsk[-_][A-Za-z0-9_-]{10,}|\b[rp]k_(live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bre_[A-Za-z0-9_]{16,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}|\beyJ[A-Za-z0-9_-]{20,}|\b[0-9a-fA-F]{32,}\b|[A-Za-z0-9+_-]{40,})/g, all,
+    function (m) { return !/^[a-z0-9]+([-_][a-z0-9]+){3,}$/.test(m); });
+  scan("Password or secret", /\b(password|passwd|secret|api[ _-]?key|token)s?\s*(is|:|=)\s*\S+/gi, all);
+  return { problems: problems, hits: hits, count: n };
+}
+
+// The line the owner pastes into chat. chosen(q) returns the selected option key.
+// Line 1 names the page and its version; then one line per block of "label key (say)".
+function answerLine(P, chosen) {
+  var lines = [P.eyebrow + " · decisions page of " + P.updated];
+  list(P.blocks).forEach(function (b) {
+    if (!list(b.questions).length) return;
+    lines.push(list(b.questions).map(function (q) {
+      var k = chosen(q), o = list(q.options).filter(function (x) { return x.key === k; })[0];
+      return q.label + " " + k + (o && o.say ? " (" + o.say + ")" : "");
+    }).join(" · "));
+  });
+  return lines.join("\n");
+}
+
+if (typeof document !== "undefined") (function () {
+  var P = PAGE, main = document.getElementById("page");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rich(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+  function slug(s) { return String(s).replace(/[^A-Za-z0-9_-]/g, "_"); }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+
+  var blocks = list(P.blocks).filter(function (b) { return list(b.questions).length; });
+  var check = checkPage(P), count = check.count;
+
+  var out = [];
+  var minutes = Math.max(1, Math.round(count * 0.75));
+  out.push('<header><div class="eyebrow">' + esc(P.eyebrow) + '</div><h1>' + (count ? "Decisions waiting on you" : "Nothing waiting on you") + '</h1>' +
+    '<p class="meta">Updated ' + esc(P.updated) + ' · ' + (count ? plural(count, "open question") + ' · about ' + plural(minutes, "minute") : "no open questions") + '</p></header>');
+
+  if (check.problems.length || check.hits.length) {
+    out.push('<section class="problem" aria-label="Page checks">' +
+      (check.problems.length ? '<b>Page data problem: fix before publishing</b><ul>' + check.problems.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>" : "") +
+      (check.hits.length ? '<b>Check before publishing: this looks like private data</b><ul>' + check.hits.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>" : "") +
+      "</section>");
+  }
+
+  if (list(P.status).length) {
+    out.push('<section class="glance" aria-label="Where things stand">' + list(P.status).map(function (s) {
+      var st = /^(ok|warn|stop)$/.test(s.state) ? s.state : "warn";
+      return '<div class="glance-row"><div class="what"><b>' + esc(s.title) + "</b><span>" + rich(s.note) + '</span></div><span class="pill ' + st + '">' + esc(s.label) + "</span></div>";
+    }).join("") + "</section>");
+  }
+
+  if (count && list(P.where).length) {
+    out.push('<section class="where" aria-label="Where this project stands"><div class="eyebrow">Where this project stands</div><ul>' +
+      list(P.where).map(function (w) { return "<li>" + rich(w) + "</li>"; }).join("") + "</ul></section>");
+  }
+
+  if (count) {
+    out.push('<p class="how">' + (P.note ? rich(P.note) + " " : "") + "Each question has my pick marked and already selected, but my pick is not the answer. <b>Read each option's \"Choose this if\" line and check it against what you know</b> (the staff, the money, the timing); you know things I don't. Change any you disagree with, then copy the answer line and paste it into chat. Your answers count only when they arrive in chat.</p>");
+  } else {
+    out.push('<p class="empty">' + (P.note ? rich(P.note) + " " : "") + "No questions for you right now. The next one will show up here, with a ping to your phone.</p>");
+  }
+
+  var n = 0;
+  blocks.forEach(function (b) {
+    var links = list(b.links).filter(function (l) { return /^https:\/\//.test(l.href || ""); });
+    out.push('<section class="block"><div class="block-head"><div class="eyebrow">' + esc(b.eyebrow) + "</div><h2>" + esc(b.title) + "</h2>" +
+      (b.sub ? '<p class="sub">' + rich(b.sub) + "</p>" : "") +
+      (links.length ? '<p class="links">' + links.map(function (l) { return '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.text) + "</a>"; }).join(" · ") + "</p>" : "") +
+      "</div>");
+    list(b.questions).forEach(function (q) {
+      n++;
+      var name = "q-" + slug(q.id);
+      out.push('<fieldset class="q"><legend><span class="qnum">' + n + "</span>" + esc(q.title) + "</legend>" +
+        '<p class="tags"><span>Waiting since <b>' + esc(q.waiting) + "</b></span><span" + (q.urgent ? ' class="urgent"' : "") + ">Blocks <b>" + esc(q.blocks) + "</b></span></p>" +
+        (q.catchup ? '<p class="catchup"><b>Catch me up:</b> ' + rich(q.catchup) + "</p>" : "") +
+        '<p class="ctx">' + rich(q.context) + "</p><div class=\"opts\">" +
+        list(q.options).map(function (o) {
+          var picked = o.key === q.pick;
+          var letter = /^[A-Z]$/.test(o.key) ? '<span class="letter">' + esc(o.key) + "</span>" : "";
+          return '<label class="opt"><input type="radio" name="' + name + '" id="' + name + "-" + slug(o.key) + '" value="' + esc(o.key) + '"' + (picked ? " checked" : "") + '>' +
+            '<span class="opt-body"><span class="opt-head">' + letter + rich(o.title) + (picked ? '<span class="chip">My pick</span>' : "") +
+            (o.other ? '<span class="chip other">Different direction</span>' : "") +
+            (/^(easy|hard)$/.test(o.undo || "") ? '<span class="chip undo-' + o.undo + '">' + (o.undo === "easy" ? "Easy to undo" : "Hard to undo") + "</span>" : "") + "</span>" +
+            (o.when ? '<span class="when"><b>Choose this if</b> ' + rich(o.when) + "</span>" : "") +
+            '<span class="pc">' + list(o.pros).map(function (x) { return '<span class="pro">' + rich(x) + "</span>"; }).join("") +
+            list(o.cons).map(function (x) { return '<span class="con">' + rich(x) + "</span>"; }).join("") + "</span></span></label>";
+        }).join("") + "</div>" +
+        (q.table ? '<div class="words"><table><thead><tr>' + list(q.table.head).map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          list(q.table.rows).map(function (r) { return "<tr>" + list(r).map(function (c) { return "<td>" + rich(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" : "") +
+        "</fieldset>");
+    });
+    out.push("</section>");
+  });
+
+  if (count) {
+    out.push('<section class="answer" aria-label="Your answer line"><div class="eyebrow">Your answer line</div><pre id="line"></pre>' +
+      '<div class="answer-row"><button class="copy" id="copy" type="button">Copy answer line</button><span class="copied" id="copied" hidden>Copied. Paste it into chat.</span></div></section>');
+  }
+
+  if (list(P.later).length) {
+    out.push('<section class="later block"><h2>Also waiting, no rush</h2><ul>' + list(P.later).map(function (l) { return "<li><b>" + esc(l.title) + "</b> " + rich(l.note) + "</li>"; }).join("") + "</ul></section>");
+  }
+  if (list(P.decided).length) {
+    out.push('<section class="decided block"><h2>Decided</h2><ul>' + list(P.decided).map(function (d) { return '<li><span class="when">' + esc(d.date) + "</span>" + rich(d.text) + "</li>"; }).join("") + "</ul></section>");
+  }
+
+  out.push('<details class="guide"><summary>How this page works</summary><ul>' +
+    "<li><b>Your answers count only in chat.</b> Copy the answer line and paste it to me. Picks you make here stay in your browser; I can't see them, and merges and live changes only count from chat.</li>" +
+    "<li><b>Add a condition right after the answer it changes</b>, for example \"#12 old weeks B, but only after Friday\". A question you leave out of the line stays open.</li>" +
+    "<li><b>Each question shows how long it has waited and what it holds up</b>, so the urgent ones can go first.</li>" +
+    "<li><b>A ping when a question lands.</b> Your phone gets one notification for a new question, none for routine updates.</li>" +
+    "<li><b>Ask about anything here.</b> Select the text, comment, and send the comment to Claude (or write @claude). I answer in the thread.</li>" +
+    "</ul></details>");
+  out.push("<footer>Updated at each checkpoint. Answered questions move to Decided. " + rich(P.footer) + "</footer>");
+  main.innerHTML = out.join("");
+
+  if (!count) return;
+  var KEY = "decision-page:" + P.id + ":" + P.updated;
+  var lineEl = document.getElementById("line"), copied = document.getElementById("copied");
+  function chosen(q) { var el = document.querySelector('input[name="q-' + slug(q.id) + '"]:checked'); return el ? el.value : ""; }
+  function render() { lineEl.textContent = answerLine(P, chosen); copied.hidden = true; }
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved) Object.keys(saved).forEach(function (k) { var r = document.getElementById(k + "-" + slug(saved[k])); if (r) r.checked = true; });
+  } catch (e) {}
+  main.addEventListener("change", function (e) {
+    if (!e.target || e.target.type !== "radio") return;
+    try {
+      var s = {};
+      document.querySelectorAll("input[type=radio]:checked").forEach(function (r) { s[r.name] = r.value; });
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch (err) {}
+    render();
+  });
+  document.getElementById("copy").addEventListener("click", function () {
+    var text = answerLine(P, chosen);
+    function fallback() {
+      var range = document.createRange(); range.selectNodeContents(lineEl);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      copied.textContent = "Selected. Copy it, then paste it into chat."; copied.hidden = false;
+    }
+    try { navigator.clipboard.writeText(text).then(function () { copied.textContent = "Copied. Paste it into chat."; copied.hidden = false; }, fallback); } catch (e) { fallback(); }
+  });
+  render();
+})();
+</script>

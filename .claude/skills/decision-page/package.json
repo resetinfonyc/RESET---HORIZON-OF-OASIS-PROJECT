@@ -1,0 +1,4 @@
+{
+  "//": "The decision-page checker uses require(); the repo root is an ES module package.",
+  "type": "commonjs"
+}
